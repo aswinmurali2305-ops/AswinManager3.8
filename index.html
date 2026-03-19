@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aswin's Money Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { padding-bottom: 100px; transition: background 0.3s, color 0.3s; }
+        .dark-mode { background-color: #0f172a; color: #f8fafc; }
+        .dark-mode .bg-white { background-color: #1e293b; color: #f8fafc; border-color: #334155; }
+        .dark-mode nav { background-color: #1e293b; border-color: #334155; }
+        .dark-mode input, .dark-mode select { background-color: #334155 !important; color: white !important; border-color: #475569 !important; }
+        .dark-mode #modal-profile { background-color: #0f172a; color: white; }
+        input, select { border: 1px solid #e2e8f0 !important; font-size: 16px !important; }
+        .tab-active { color: #2563eb; border-top: 3px solid #2563eb; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans" id="body-tag">
+
+    <div id="page-dashboard" class="p-4 space-y-6">
+        <div class="flex justify-between items-center">
+            <h1 class="text-2xl font-black tracking-tight">Aswin's <span class="text-blue-600">Money Manager</span></h1>
+            <button onclick="toggleDarkMode()" id="dark-btn" class="bg-slate-200 dark:bg-slate-700 p-2 rounded-lg text-[10px] font-bold">🌙 DARK MODE</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 text-center">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-[10px] text-gray-500 uppercase font-bold">Monthly Count</p>
+                <p id="stat-month-count" class="text-2xl font-black">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-[10px] text-blue-500 uppercase font-bold">Total Sessions</p>
+                <p id="stat-total-count" class="text-2xl font-black text-blue-600">0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-[10px] text-green-600 uppercase font-bold">Total Paid</p>
+                <p id="stat-money-in" class="text-2xl font-black text-green-600">$0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <p class="text-[10px] text-red-500 uppercase font-bold">Total Pending</p>
+                <p id="stat-pending" class="text-2xl font-black text-red-500">$0</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-2xl shadow-lg text-white">
+            <h2 id="entry-title" class="text-lg font-semibold mb-4 text-center">Quick Service Entry</h2>
+            <div class="space-y-3">
+                <input id="edit-id" type="hidden">
+                <input id="in-name" type="text" placeholder="Customer Name" class="w-full p-3 rounded-lg text-black outline-none" autocomplete="off">
+                <div class="flex gap-2">
+                    <input id="in-date" type="date" class="w-1/2 p-3 rounded-lg text-black outline-none">
+                    <input id="in-time" type="time" class="w-1/2 p-3 rounded-lg text-black outline-none">
+                </div>
+                <div class="relative">
+                    <span class="absolute left-3 top-3 text-gray-400 font-bold">CAD</span>
+                    <input id="in-amount" type="number" value="15" class="w-full p-3 pl-14 rounded-lg text-black outline-none">
+                </div>
+                <select id="in-status" class="w-full p-3 rounded-lg text-black outline-none">
+                    <option value="Pending">Pending</option>
+                    <option value="Paid">Paid</option>
+                </select>
+                <button onclick="addEntry()" id="btn-save" class="w-full bg-blue-500 text-white font-bold py-4 rounded-xl active:scale-95 shadow-md">SAVE TO LOG</button>
+                <button onclick="cancelEdit()" id="btn-cancel" class="hidden w-full bg-gray-500 text-white font-bold py-2 rounded-xl text-xs uppercase mt-2">Cancel Edit</button>
+            </div>
+        </div>
+        
+        <button onclick="exportToCSV()" class="w-full bg-gray-200 text-gray-700 p-3 rounded-lg text-[10px] font-bold uppercase tracking-widest">📊 Download Excel Report</button>
+    </div>
+
+    <div id="page-calendar" class="hidden p-4">
+        <h1 class="text-2xl font-bold mb-4">Service Log</h1>
+        <input type="text" id="log-search" oninput="renderCalendar()" placeholder="Search names..." class="w-full p-3 mb-4 bg-white border rounded-xl text-sm">
+        <div id="calendar-list" class="space-y-3 pb-10"></div>
+    </div>
+
+    <div id="page-customers" class="hidden p-4">
+        <h1 class="text-2xl font-bold mb-2">Clients</h1>
+        <div id="customer-list" class="space-y-3"></div>
+    </div>
+
+    <div id="modal-profile" class="hidden fixed inset-0 bg-white z-50 p-4 overflow-y-auto">
+        <button onclick="closeProfile()" class="text-blue-600 mb-6 font-bold flex items-center gap-2"><span>←</span> Back</button>
+        <div id="profile-content"></div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around p-3 pb-8 shadow-2xl z-40">
+        <button onclick="showPage('dashboard')" class="flex flex-col items-center text-gray-400" id="nav-dashboard"><span class="text-[10px] font-black">HOME</span></button>
+        <button onclick="showPage('calendar')" class="flex flex-col items-center text-gray-400" id="nav-calendar"><span class="text-[10px] font-black">LOG</span></button>
+        <button onclick="showPage('customers')" class="flex flex-col items-center text-gray-400" id="nav-customers"><span class="text-[10px] font-black">CLIENTS</span></button>
+    </nav>
+
+    <script>
+        let services = JSON.parse(localStorage.getItem('aswin_money_data')) || [];
+        let isDarkMode = localStorage.getItem('aswin_dark_mode') === 'true';
+        let currentProfileName = "";
+
+        function toggleDarkMode() { isDarkMode = !isDarkMode; localStorage.setItem('aswin_dark_mode', isDarkMode); applyDarkMode(); }
+        function applyDarkMode() {
+            const body = document.getElementById('body-tag');
+            if(isDarkMode) body.classList.add('dark-mode'); else body.classList.remove('dark-mode');
+        }
+
+        function formatTo12Hour(timeStr) {
+            if (!timeStr) return "N/A";
+            let [hours, minutes] = timeStr.split(':');
+            hours = parseInt(hours);
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            return `${hours.toString().padStart(2, '0')}:${minutes} ${ampm}`;
+        }
+
+        function save() { localStorage.setItem('aswin_money_data', JSON.stringify(services)); renderDashboard(); }
+
+        function showPage(pageId) {
+            document.querySelectorAll('[id^="page-"]').forEach(p => p.classList.add('hidden'));
+            document.getElementById('page-' + pageId).classList.remove('hidden');
+            document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('text-blue-600', 'tab-active'));
+            document.getElementById('nav-' + pageId).classList.add('text-blue-600', 'tab-active');
+            if(pageId === 'dashboard') renderDashboard();
+            if(pageId === 'calendar') renderCalendar();
+            if(pageId === 'customers') renderCustomers();
+        }
+
+        function addEntry() {
+            const id = document.getElementById('edit-id').value;
+            const name = document.getElementById('in-name').value.trim();
+            const date = document.getElementById('in-date').value;
+            const time = document.getElementById('in-time').value;
+            const amount = parseFloat(document.getElementById('in-amount').value) || 0;
+            const status = document.getElementById('in-status').value;
+
+            if(!name || !date) { alert("Name and Date are required"); return; }
+
+            if(id) {
+                const idx = services.findIndex(s => s.id == id);
+                if(idx !== -1) services[idx] = { id: parseInt(id), name, date, time, amount, status };
+                cancelEdit();
+            } else {
+                services.push({ id: Date.now(), name, date, time, amount, status });
+            }
+            
+            save();
+            document.getElementById('in-name').value = '';
+            alert("✅ Entry Saved!");
+        }
+
+        function startEdit(id) {
+            const item = services.find(s => s.id == id);
+            if(!item) return;
+            showPage('dashboard');
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('in-name').value = item.name;
+            document.getElementById('in-date').value = item.date;
+            document.getElementById('in-time').value = item.time;
+            document.getElementById('in-amount').value = item.amount;
+            document.getElementById('in-status').value = item.status;
+            document.getElementById('entry-title').innerText = "✏️ Editing Entry";
+            document.getElementById('btn-save').innerText = "UPDATE ENTRY";
+            document.getElementById('btn-cancel').classList.remove('hidden');
+            closeProfile();
+        }
+
+        function cancelEdit() {
+            document.getElementById('edit-id').value = "";
+            document.getElementById('entry-title').innerText = "Quick Service Entry";
+            document.getElementById('btn-save').innerText = "SAVE TO LOG";
+            document.getElementById('btn-cancel').classList.add('hidden');
+            document.getElementById('in-name').value = "";
+        }
+
+        function deleteEntry(id) {
+            if(!confirm("Delete this entry?")) return;
+            services = services.filter(s => s.id !== id);
+            save();
+            renderCalendar();
+            if(!document.getElementById('modal-profile').classList.contains('hidden')) renderProfileDetails();
+        }
+
+        function markPaid(id) {
+            const idx = services.findIndex(s => s.id === id);
+            if(idx !== -1) { services[idx].status = 'Paid'; save(); renderCalendar(); if(!document.getElementById('modal-profile').classList.contains('hidden')) renderProfileDetails(); }
+        }
+
+        function shareWhatsApp(name) {
+            let filtered = services.filter(s => s.name === name).sort((a,b) => b.date.localeCompare(a.date));
+            let msg = `*Payment Summary for ${name}*\n\n`;
+            filtered.forEach(s => {
+                msg += `📅 ${s.date} [${formatTo12Hour(s.time)}] - CAD ${s.amount} (${s.status})\n`;
+            });
+            let total = filtered.filter(s => s.status === 'Pending').reduce((a, b) => a + b.amount, 0);
+            msg += `\n*TOTAL UNPAID: CAD ${total}*`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function renderDashboard() {
+            const month = new Date().toISOString().substring(0, 7);
+            document.getElementById('stat-month-count').innerText = services.filter(s => s.date.startsWith(month)).length;
+            document.getElementById('stat-total-count').innerText = services.length;
+            document.getElementById('stat-money-in').innerText = "CAD " + services.filter(s => s.status === 'Paid').reduce((a, b) => a + b.amount, 0);
+            document.getElementById('stat-pending').innerText = "CAD " + services.filter(s => s.status === 'Pending').reduce((a, b) => a + b.amount, 0);
+        }
+
+        function renderCalendar() {
+            const list = document.getElementById('calendar-list');
+            const search = document.getElementById('log-search').value.toLowerCase();
+            let filtered = services.filter(s => s.name.toLowerCase().includes(search)).sort((a,b) => b.id - a.id);
+            list.innerHTML = filtered.map(s => `
+                <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 ${s.status === 'Paid' ? 'border-green-500' : 'border-red-500'}">
+                    <div class="flex justify-between">
+                        <div><p class="font-bold">${s.name}</p><p class="text-[10px] text-gray-400">${s.date} | ${formatTo12Hour(s.time)}</p></div>
+                        <div class="text-right font-black">CAD ${s.amount}</div>
+                    </div>
+                    <div class="flex gap-4 mt-3 pt-2 border-t border-gray-50">
+                        <button onclick="startEdit(${s.id})" class="text-[10px] font-bold text-blue-500 uppercase">Edit</button>
+                        <button onclick="deleteEntry(${s.id})" class="text-[10px] font-bold text-red-400 uppercase">Delete</button>
+                        ${s.status === 'Pending' ? `<button onclick="markPaid(${s.id})" class="ml-auto bg-green-600 text-white px-3 py-1 rounded text-[10px] font-bold">MARK PAID</button>` : '<span class="ml-auto text-green-600 text-[10px] font-bold uppercase">Paid</span>'}
+                    </div>
+                </div>`).join('');
+        }
+
+        function renderCustomers() {
+            const list = document.getElementById('customer-list');
+            const customers = [...new Set(services.map(s => s.name))].sort();
+            list.innerHTML = customers.map(name => {
+                const userS = services.filter(s => s.name === name);
+                const owe = userS.filter(s => s.status === 'Pending').reduce((a, b) => a + b.amount, 0);
+                return `<div onclick="openProfile('${name}')" class="bg-white p-4 rounded-xl shadow-sm flex justify-between border active:bg-blue-50">
+                    <div><p class="font-bold text-lg">${name}</p><p class="text-[10px] font-bold text-gray-400 uppercase">${userS.length} Sessions</p></div>
+                    <div class="text-right font-black ${owe > 0 ? 'text-red-500' : 'text-green-600'}">Owed: ${owe}</div></div>`;
+            }).join('');
+        }
+
+        function openProfile(name) { currentProfileName = name; document.getElementById('modal-profile').classList.remove('hidden'); renderProfileDetails(); }
+        function closeProfile() { document.getElementById('modal-profile').classList.add('hidden'); }
+
+        function renderProfileDetails() {
+            const name = currentProfileName;
+            const content = document.getElementById('profile-content');
+            let filtered = services.filter(s => s.name === name).sort((a,b) => b.id - a.id);
+            const unpaid = filtered.filter(s => s.status === 'Pending').reduce((a, b) => a + b.amount, 0);
+            
+            content.innerHTML = `<h2 class="text-3xl font-black">${name}</h2>
+                <button onclick="shareWhatsApp('${name}')" class="w-full bg-green-500 text-white font-black py-4 rounded-xl my-4 shadow-md uppercase text-sm">Send History to WhatsApp</button>
+                <div class="grid grid-cols-2 gap-4 mb-6"><div class="bg-blue-50 p-4 rounded-xl text-center"><p class="text-[10px] text-blue-500 font-bold">Visits</p><p class="text-xl font-black">${filtered.length}</p></div>
+                <div class="bg-red-50 p-4 rounded-xl text-center"><p class="text-[10px] text-red-400 font-bold">Unpaid</p><p class="text-xl font-black text-red-600">${unpaid}</p></div></div>
+                <div class="space-y-3">${filtered.map(s => `<div class="p-3 border-b flex justify-between items-center bg-white rounded-lg">
+                    <div><p class="font-bold">${s.date} [${formatTo12Hour(s.time)}]</p><div class="flex gap-4 text-[10px] font-bold text-gray-400 mt-1"><button onclick="startEdit(${s.id})">EDIT</button><button onclick="deleteEntry(${s.id})">DELETE</button></div></div>
+                    <div class="text-right font-bold ${s.status==='Pending'?'text-red-500':'text-green-600'}">CAD ${s.amount}</div></div>`).join('')}</div>`;
+        }
+
+        function exportToCSV() { let csv = "Name,Date,Time,Amount,Status\n" + services.map(s => `"${s.name}","${s.date}","${s.time}",${s.amount},"${s.status}"`).join("\n"); const blob = new Blob([csv], { type: 'text/csv' }); const url = window.URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `Report.csv`; a.click(); }
+
+        applyDarkMode();
+        document.getElementById('in-date').valueAsDate = new Date();
+        showPage('dashboard');
+    </script>
+</body>
+</html>
